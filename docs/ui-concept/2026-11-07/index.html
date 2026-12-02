@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eurorack Grain Resonator · Interface-Entwurf</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #15191b; color: #eee9dc; font-family: Arial, Helvetica, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; }
+  #instrument svg { display: block; width: 100%; height: auto; user-select: none; touch-action: none; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 24px; font-size: 13px; line-height: 1.5; color: #b8bdb8; }
+  .toolbar p { margin: 0; }
+  .toolbar button { border: 1px solid #666e70; border-radius: 3px; background: #2b3336; padding: 8px 12px; color: #ece7da; cursor: pointer; }
+  .toolbar button[aria-pressed=true] { border-color: #dfbc78; color: #f5d492; }
+  [data-action], [data-route], [data-src], [data-dst] { cursor: pointer; }
+  [data-param] { cursor: ns-resize; }
+  [data-action]:hover .button-face { filter: brightness(1.15); }
+  [data-route]:hover .socket-rim { stroke: #fff3d6; stroke-width: 2; }
+  [data-param]:hover .control-edge { stroke: #e8c382; stroke-width: 1.8; }
+  [data-param]:focus-visible, [data-action]:focus-visible, [data-route]:focus-visible { outline: none; }
+  [data-param]:focus-visible .control-edge, [data-action]:focus-visible .button-face, [data-route]:focus-visible .socket-rim { stroke: #fff4d5; stroke-width: 2.5; }
+  dialog { border: 1px solid #a9b1ad; border-radius: 5px; background: #263840; color: #f1ede3; max-width: 440px; padding: 24px; box-shadow: 0 20px 60px #0008; }
+  dialog::backdrop { background: #0009; }
+  dialog p { font-size: 14px; line-height: 1.6; }
+  dialog input, dialog select { width: 100%; font-size: 16px; color: #f4eedf; background: #101b1e; border: 1px solid #6b7f83; padding: 12px; margin: 4px 0 18px; }
+  dialog button { font-size: 14px; padding: 10px 18px; background: #ded5bf; color: #20282b; border: 0; border-radius: 3px; cursor: pointer; }
+  .snapshot .toolbar { display: none; }
+</style>
+<main>
+  <div id="instrument" aria-label="Interaktiver Interface-Entwurf ohne Audio"></div>
+  <div class="toolbar">
+    <p><strong>Interface-Entwurf · 07.11.2026</strong><br>Regler ziehen · Shift für Feineinstellung · Doppelklick für Werteingabe · ohne Audio</p>
+    <div><button data-theme="petrol" aria-pressed="true">Petrol</button> <button data-theme="graphite" aria-pressed="false">Graphit</button></div>
+  </div>
+</main>
+<dialog id="dialog"><form method="dialog"><h3 id="dialog-title"></h3><div id="dialog-body"></div><button>Schließen</button></form></dialog>
+<script>
+'use strict';
+const W=1400,H=840;
+const colors={ink:'#f1ede3',muted:'#d7ddd6',dim:'#b8c9c5',amber:'#e9bb70',mint:'#a4d4bb',edge:'#14232b'};
+let theme='petrol',view='front',mode='time',probe='OUT',hold=false,selectedSource=null,guiZoom=1;
+let sample='Synthese · noise',preset='Memory Drone',message='Entwurf · ohne Audio',freeze=false;
+const enabled={EXC:true,OSC:false,GRN:true,MEM:true,RES:true};
+const sources=['EXC','OSC','GRN','MEM','RES'],destinations=['RES','MEM','OUT'];
+const sourceNames={EXC:'Exciter',OSC:'Oscillator',GRN:'Grains',MEM:'Memory',RES:'Resonator'};
+const routeColors={EXC:'#d7bc7e',OSC:'#c1c9b3',GRN:'#a9c8b5',MEM:'#dfa86d',RES:'#94c9d2'};
+const routes=new Set(['EXC:RES','GRN:RES','MEM:RES','RES:MEM','RES:OUT']);
+const parameters={
+  impulse:{label:'Impulse',value:1,min:0,max:1,step:.01,dec:2},noise:{label:'Noise',value:0,min:0,max:1,step:.01,dec:2},
+  noise_decay:{label:'Noise Decay',value:5,min:.1,max:2000,skew:true,dec:1,unit:' ms'},noise_sustain:{label:'Noise Sustain',value:0,min:0,max:1,step:.01,dec:2},
+  osc_level:{label:'Osc Level',value:.5,min:0,max:1,step:.01,dec:2},osc_tune:{label:'Osc Tune',value:0,min:-24,max:24,step:.01,dec:2,unit:' st'},
+  grain_position:{label:'Position',value:.05,min:0,max:1,step:.001,dec:3},grain_size:{label:'Size',value:60,min:5,max:500,skew:true,dec:1,unit:' ms'},
+  grain_density:{label:'Density',value:20,min:1,max:100,skew:true,dec:1,unit:' /s'},grain_jitter:{label:'Jitter',value:.3,min:0,max:1,step:.01,dec:2},
+  grain_rate:{label:'Rate',value:0,min:-24,max:24,step:.01,dec:2,unit:' st'},grain_level:{label:'Grain Level',value:0,min:0,max:1,step:.01,dec:2},
+  grain_key_follow:{label:'Key Follow',value:0,min:0,max:1,step:.01,dec:2},grain_root:{label:'Root Note',value:60,min:0,max:127,step:1,dec:0},
+  memory:{label:'Memory',value:1,min:0,max:1,step:.01,dec:2},memory_time:{label:'Time',value:.1,min:0,max:2,skew:true,dec:3,unit:' s'},order:{label:'Order',value:.5,min:0,max:1,step:.01,dec:2},
+  material:{label:'Material',value:.3,min:0,max:1,step:.01,dec:2},brightness:{label:'Brightness',value:.6,min:0,max:1,step:.01,dec:2},
+  decay:{label:'Decay',value:1,min:.05,max:10,skew:true,dec:2,unit:' s'},release:{label:'Release',value:.4,min:.01,max:5,skew:true,dec:3,unit:' s'},tune:{label:'Tune',value:0,min:-24,max:24,step:.01,dec:2,unit:' st'},
+  level:{label:'Output Level',value:.6,min:0,max:1,step:.01,dec:2}
+};
+let wave=2,timeDiv=2,amp=1,trigger=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const rect=(x,y,w,h,fill,stroke='none',r=2,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
+const text=(x,y,s,size=14,fill=colors.ink,anchor='start',extra='')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${extra}>${esc(s)}</text>`;
+const line=(x1,y1,x2,y2,stroke='#749095',width=1,extra='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" ${extra}/>`;
+const circle=(x,y,r,fill,stroke='none',extra='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
+const caps=(x,y,s,size=12,fill=colors.muted,anchor='start')=>text(x,y,s,size,fill,anchor,'letter-spacing="1.4" font-weight="600"');
+function defs(){
+  const panel=theme==='petrol'?['#466574','#314e5d','#283f4c']:['#4a5050','#363e3f','#2e3537'];
+  return `<defs>
+    <linearGradient id="chassis" x2="0" y2="1"><stop stop-color="#343a3b"/><stop offset=".45" stop-color="#22292b"/><stop offset="1" stop-color="#141b1d"/></linearGradient>
+    <linearGradient id="panel" x2=".3" y2="1"><stop stop-color="${panel[0]}"/><stop offset=".55" stop-color="${panel[1]}"/><stop offset="1" stop-color="${panel[2]}"/></linearGradient>
+    <linearGradient id="panelEdge" x2="0" y2="1"><stop stop-color="#758a8d"/><stop offset=".45" stop-color="#263b46"/><stop offset="1" stop-color="#0c171c"/></linearGradient>
+    <linearGradient id="darkPanel" x2="0" y2="1"><stop stop-color="#303a3d"/><stop offset="1" stop-color="#202b2f"/></linearGradient>
+    <linearGradient id="ivory" x2=".2" y2="1"><stop stop-color="#f4efde"/><stop offset=".38" stop-color="#ddd6c0"/><stop offset=".7" stop-color="#c8bea4"/><stop offset="1" stop-color="#a79f8b"/></linearGradient>
+    <radialGradient id="knobRim" cx=".35" cy=".22" r=".8"><stop stop-color="#7c8480"/><stop offset=".18" stop-color="#3b4547"/><stop offset=".75" stop-color="#141e22"/><stop offset="1" stop-color="#080e11"/></radialGradient>
+    <radialGradient id="knobFace" cx=".34" cy=".22" r=".85"><stop stop-color="#586263"/><stop offset=".42" stop-color="#343e40"/><stop offset=".85" stop-color="#20292d"/><stop offset="1" stop-color="#111a1e"/></radialGradient>
+    <radialGradient id="ivoryKnob" cx=".32" cy=".2" r=".9"><stop stop-color="#faf4df"/><stop offset=".5" stop-color="#ded4b8"/><stop offset=".9" stop-color="#b2a78c"/><stop offset="1" stop-color="#867f6e"/></radialGradient>
+    <linearGradient id="socket" x2=".6" y2="1"><stop stop-color="#9baca9"/><stop offset=".4" stop-color="#4d6062"/><stop offset="1" stop-color="#18282d"/></linearGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".8" numOctaves="3" seed="14" type="fractalNoise"/><feColorMatrix type="saturate" values="0"/></filter>
+    <filter id="shadow" x="-40%" y="-35%" width="180%" height="190%"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#050b0f" flood-opacity=".65"/></filter>
+  </defs>`;
+}
+function screw(x,y){return `<g>${circle(x+1,y+2,5.6,'#0b1215')}${circle(x,y,5.2,'url(#knobRim)','#15252a')}${line(x-2.5,y+2,x+2.5,y-2,'#a2a9a0',1.2)}</g>`;}
+function button(x,y,w,h,label,action,active=false,kind='dark',extra=''){
+  const fill=active?'url(#ivory)':kind==='ivory'?'url(#ivory)':'url(#darkPanel)';
+  const ink=active||kind==='ivory'?'#263034':colors.ink;
+  return `<g data-action="${esc(action)}" role="button" tabindex="0" aria-label="${esc(label)}" aria-pressed="${active}" ${extra}>${rect(x,y+2,w,h,'#0c1519','none',3)}${rect(x,y,w,h,fill,active?'#e7d5a5':'#6b7c7d',3,'class="button-face"')}${line(x+2,y+1,x+w-2,y+1,active?'#fff5dd':'#83918d',.7)}${text(x+w/2,y+h/2+4,label,12,ink,'middle','font-weight="600" letter-spacing=".8"')}</g>`;
+}
+function led(x,y,on,color=colors.amber){return circle(x,y,5.5,'#122228','#112129')+circle(x,y,3.1,on?color:'#4b5c60',on?'#e8d7ad':'#5a6b6b')+(on?circle(x-1,y-1,1,'#fff2cf'): '');}
+function panel(x,y,w,h,title,num,module=null,dark=false){
+  let s=rect(x,y,w,h,'url(#panelEdge)','#0c161c',4)+rect(x+2,y+2,w-4,h-4,dark?'url(#darkPanel)':'url(#panel)','none',3);
+  s+=rect(x+3,y+3,w-6,h-6,'#bbc0b3','none',2,'filter="url(#grain)" opacity=".025" pointer-events="none"');
+  s+=line(x+13,y+43,x+w-13,y+43,'#0e2934',1)+line(x+13,y+44,x+w-13,y+44,'#799095',.7,'opacity=".4"');
+  s+=text(x+15,y+28,num,11,colors.muted,'start','font-family="monospace"');
+  s+=caps(x+41,y+29,title,15,colors.ink);
+  if(module)s+=`<g data-action="toggle:${module}" tabindex="0" role="button" aria-label="${title} ${enabled[module]?'ausschalten':'einschalten'}">${rect(x+w-53,y+10,42,25,'#13262d','#5d747a',3,'class="button-face"')}${text(x+w-46,y+26,enabled[module]?'AN':'AUS',8.5,colors.ink)}${led(x+w-20,y+22,enabled[module],routeColors[module])}</g>`;
+  return s;
+}
+function normalized(p){let n=(p.value-p.min)/(p.max-p.min);return p.skew?Math.pow(n,.4):n;}
+function setNormalized(p,n){n=Math.max(0,Math.min(1,n));p.value=p.min+(p.max-p.min)*(p.skew?Math.pow(n,2.5):n);if(p.step)p.value=Math.round(p.value/p.step)*p.step;}
+function shown(p){return p.value.toFixed(p.dec)+(p.unit||'');}
+function readout(x,y,w,label,extra=''){
+  return rect(x-w/2,y,w,21,'#13232a','#5e7375',3)+line(x-w/2+2,y+1,x+w/2-2,y+1,'#0b151a',1.5)+text(x,y+15,label,13,colors.ink,'middle',`font-family="monospace" ${extra}`);
+}
+function knob(x,y,r,id,{label=parameters[id].label,ivory=false,labelY=y-r-24}={}){
+  const p=parameters[id],n=normalized(p),ang=(-135+n*270)*Math.PI/180;
+  let s=`<g data-param="${id}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="${p.min}" aria-valuemax="${p.max}" aria-valuenow="${p.value}"><title>${esc(label)} · ${esc(shown(p))}</title>`;
+  s+=text(x,labelY,label,14,colors.ink,'middle');
+  for(let i=0;i<=10;i++){let a=(-135+i*27)*Math.PI/180,rr=r+9,rr2=rr+(i%5===0?6:3);s+=line(x+Math.sin(a)*rr,y-Math.cos(a)*rr,x+Math.sin(a)*rr2,y-Math.cos(a)*rr2,i/10<=n?colors.amber:'#c3ccc7',i%5===0?1.7:1.2);}
+  s+=`<g filter="url(#shadow)">${circle(x,y,r+2,'#0d1a20','#081319')}${circle(x,y,r,'url(#knobRim)','#94a09a','class="control-edge"')}`;
+  for(let i=0;i<34;i++){let a=i*2*Math.PI/34;s+=line(x+Math.cos(a)*(r-3),y+Math.sin(a)*(r-3),x+Math.cos(a)*(r-1),y+Math.sin(a)*(r-1),'#89928b',.7,'opacity=".38"');}
+  s+=circle(x,y,r*.77,ivory?'url(#ivoryKnob)':'url(#knobFace)',ivory?'#aba58d':'#111d22');
+  s+=circle(x-1,y-1,r*.72,'none',ivory?'#f6edce':'#75817f','opacity=".18"');
+  s+=line(x+Math.sin(ang)*r*.32,y-Math.cos(ang)*r*.32,x+Math.sin(ang)*r*.76,y-Math.cos(ang)*r*.76,ivory?'#453f34':colors.amber,3,'stroke-linecap="round"');
+  s+='</g>'+readout(x,y+r+12,Math.max(70,(shown(p).length)*8.5),shown(p))+'</g>';
+  return s;
+}
+function waveformIcon(x,y,i,color){
+  let d='';for(let j=0;j<=24;j++){let t=j/24,v=i===0?Math.sin(t*Math.PI*2):i===1?1-4*Math.abs(t-.5):i===2?2*t-1:t<.5?1:-1;d+=(j?'L':'M')+(x+t*23).toFixed(2)+' '+(y-v*6).toFixed(2)+' ';}
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+}
+function frame(){
+  let s=rect(1,1,1398,838,'url(#chassis)','#6a706b',9)+rect(7,7,1386,826,'none','#0a1115',5);
+  for(const x of [10,1381])s+=rect(x,15,9,810,'#38302a','#57483a',3);
+  for(const x of [14,1386])for(const y of [28,812])s+=screw(x,y);
+  s+=rect(26,20,1348,70,'url(#darkPanel)','#526263',3)+line(38,22,1361,22,'#657271',.7);
+  s+=caps(45,42,'EURORACK',11,colors.muted)+text(44,70,'GRAIN RESONATOR',22,colors.ink,'start','font-weight="600" letter-spacing="1.3"');
+  s+=line(329,34,329,76,'#657779',.7);
+  s+=caps(351,40,'PRESET',10,colors.muted)+button(350,48,242,29,preset+'  ▾','preset',false,'dark');
+  s+=button(601,48,89,29,'SPEICHERN','save',false,'ivory');
+  s+=button(698,48,37,29,'···','preset-menu');
+  s+=caps(843,40,'GRÖSSE',10,colors.muted)+button(843,48,89,29,Math.round(guiZoom*100)+' %  ▾','zoom');
+  s+=button(963,39,137,35,'INSTRUMENT','view:front',view==='front');
+  s+=button(1108,39,137,35,'PATCHBAY','view:patch',view==='patch');
+  s+=line(1263,34,1263,76,'#657779',.7)+caps(1318,48,'E / G',16,colors.ink,'middle')+text(1318,68,'01',12,colors.muted,'middle','font-family="monospace"');
+  s+=text(32,821,message,11,colors.dim)+text(1366,821,'EURORACK GRAIN RESONATOR   /   INTERFACE STUDY 01',10,colors.dim,'end','letter-spacing="1.2"');
+  return s;
+}
+function front(){
+  let s=panel(26,104,230,296,'EXCITER','01','EXC');
+  s+=knob(86,217,24,'impulse')+knob(196,217,24,'noise');
+  s+=knob(86,338,22,'noise_decay',{label:'Noise Decay'})+knob(196,338,22,'noise_sustain',{label:'Sustain'});
+  s+=panel(26,408,230,204,'OSCILLATOR','02','OSC');
+  for(let i=0;i<4;i++){const x=43+i*49;s+=button(x,460,43,27,'','wave:'+i,wave===i)+waveformIcon(x+10,474,i,wave===i?'#273135':'#e5e4d8');}
+  s+=knob(86,553,22,'osc_level',{label:'Level'})+knob(196,553,22,'osc_tune',{label:'Tune'});
+  s+=panel(264,104,334,508,'GRAINS','03','GRN');
+  s+=caps(281,166,'QUELLE',10,colors.muted)+button(281,177,300,31,sample+'  ▾','source');
+  s+=`<g data-action="folder" tabindex="0" role="button" aria-label="Sample-Ordner öffnen">${text(284,228,'Ordner öffnen',11,colors.muted,'start','text-decoration="underline"')}</g>`;
+  s+=`<g data-action="refresh" tabindex="0" role="button" aria-label="Samples neu einlesen">${text(578,228,'Neu einlesen',11,colors.muted,'end','text-decoration="underline"')}</g>`;
+  s+=knob(327,300,25,'grain_position')+knob(431,300,25,'grain_size')+knob(535,300,25,'grain_density');
+  s+=knob(327,431,25,'grain_jitter')+knob(431,431,25,'grain_rate')+knob(535,431,25,'grain_level',{label:'Level'});
+  s+=knob(369,554,20,'grain_key_follow')+knob(495,554,20,'grain_root');
+  s+=panel(606,104,238,508,'MEMORY','04','MEM');
+  s+=knob(725,257,49,'memory',{label:'Amount',ivory:true});
+  s+=knob(670,434,27,'memory_time')+knob(781,434,27,'order');
+  s+=button(625,526,94,35,'FREEZE','freeze',freeze)+button(730,526,94,35,'LEEREN','clear');
+  s+=led(637,586,!freeze,colors.mint)+caps(653,590,freeze?'EINGEFROREN':'AUFNAHME FREI',10,colors.ink);
+  s+=panel(852,104,366,508,'RESONATOR','05','RES');
+  s+=knob(950,268,45,'material',{labelY:193})+knob(1122,268,36,'brightness',{labelY:193});
+  s+=knob(920,456,28,'decay')+knob(1035,456,28,'release')+knob(1150,456,28,'tune');
+  const resIn=sources.filter(src=>routes.has(src+':RES')).join(' · ')||'NICHT VERBUNDEN';
+  const resOut=destinations.filter(dst=>routes.has('RES:'+dst)).join(' · ')||'NICHT VERBUNDEN';
+  s+=rect(870,555,330,39,'#213942','#5f7a82',2)+caps(883,571,'IN',9,colors.muted)+text(910,572,resIn,11,colors.ink)+caps(883,586,'OUT',9,colors.muted)+text(918,587,resOut,11,colors.ink);
+  s+=panel(1226,104,148,508,'OUT','06',null,true);
+  s+=caps(1300,172,'LEVEL',12,colors.ink,'middle');
+  const fy=526-normalized(parameters.level)*314;
+  s+=`<g data-param="level" data-fader="true" role="slider" tabindex="0" aria-label="Output Level" aria-valuemin="0" aria-valuemax="1" aria-valuenow="${parameters.level.value}">`;
+  s+=rect(1288,205,22,327,'#111b1e','#4a5b5f',4)+rect(1296,212,6,314,'#030b0e','none',1);
+  for(let i=0;i<=10;i++){const yy=526-i*31.4;s+=line(1266,yy,1278,yy,'#bbc7bf',1);if(i%2===0)s+=text(1259,yy+4,(i/10).toFixed(1),11,colors.muted,'end','font-family="monospace"');}
+  s+=`<g filter="url(#shadow)">${rect(1272,fy-17,55,34,'url(#ivory)','#ede7d5',3,'class="control-edge"')}${line(1275,fy-5,1324,fy-5,'#a69c86',1)}${line(1275,fy+5,1324,fy+5,'#a69c86',1)}${line(1273,fy,1326,fy,'#363e3d',2)}</g>`;
+  s+=readout(1300,560,81,shown(parameters.level))+'</g>'+caps(1300,598,'POST MIX',9,colors.muted,'middle');
+  return s;
+}
+function socket(x,y,on,color,r=9,extra=''){
+  return `<g ${extra}>${circle(x,y,r+2,'#0f1c22','#0b171b')}${circle(x,y,r,'url(#socket)','#8d9f99','class="socket-rim"')}${circle(x,y,r-3,on?color:'#14232a',on?'#ded9bc':'#0d171c')}${on?circle(x-1,y-1,r>12?3:1.8,'#fff3cd','none','opacity=".7"'):''}</g>`;
+}
+function miniMatrix(){
+  let s=rect(26,624,386,170,'url(#darkPanel)','#596e70',3)+caps(42,648,'SIGNALWEG',12,colors.ink)+button(278,634,119,24,'PATCHBAY  ›','view:patch');
+  const xs=[207,278,349];destinations.forEach((d,i)=>s+=caps(xs[i],670,d==='MEM'?'MEM REC':d,9,colors.muted,'middle'));
+  sources.forEach((src,i)=>{let y=685+i*22;s+=text(44,y+4,sourceNames[src],12,colors.ink)+(!enabled[src]?text(143,y+4,'AUS',9,colors.muted):'');destinations.forEach((dst,j)=>s+=socket(xs[j],y,routes.has(src+':'+dst),routeColors[src],7,`data-route="${src}:${dst}" role="button" tabindex="0" aria-label="${src} nach ${dst}" aria-pressed="${routes.has(src+':'+dst)}"`));});
+  return s;
+}
+function plotPath(spectrum=false){
+  let d='';for(let i=0;i<=680;i++){const t=i/680;let yy;
+    if(spectrum){const peaks=[[.12,39,.025],[.23,54,.02],[.36,33,.028],[.49,44,.014],[.63,22,.03],[.76,15,.018]];let v=4+2*Math.sin(i*.7)+Math.sin(i*.19);peaks.forEach(([p,a,w])=>v+=a*Math.exp(-Math.pow((t-p)/w,2)));yy=763-v;}
+    else{const ph=t*Math.PI*7;yy=724-(21*Math.sin(ph)+10*Math.sin(ph*2.02)+4*Math.cos(ph*5))*(.8+.2*Math.sin(t*13));}
+    d+=(i?'L':'M')+(449+i*1.32).toFixed(1)+' '+yy.toFixed(1)+' ';
+  }return d;
+}
+function monitor(){
+  let s=rect(420,624,954,170,'url(#darkPanel)','#596e70',3)+caps(437,648,'MONITOR',12,colors.ink);
+  sources.concat(['OUT']).forEach((p,i)=>s+=button(552+i*49,633,43,24,p,'probe:'+p,p===probe));
+  s+=button(898,633,57,24,'ZEIT','mode:time',mode==='time')+button(962,633,88,24,'SPEKTRUM','mode:spectrum',mode==='spectrum')+button(1057,633,71,24,'HALTEN','hold',hold);
+  s+=button(1150,633,93,24,timeDiv+' ms/div','timediv')+button(1251,633,50,24,'±'+amp,'amp')+button(1309,633,48,24,'TRIG','trigger');
+  s+=rect(437,665,920,108,'#102025','#4a6469',2);
+  for(let i=0;i<11;i++)s+=line(449+i*89.7,669,449+i*89.7,768,'#638488',.7,'opacity=".22"');
+  for(let j=0;j<5;j++)s+=line(440,674+j*23,1354,674+j*23,'#638488',.7,'opacity=".22"');
+  s+=`<path d="${plotPath(mode==='spectrum')}" stroke="${colors.mint}" fill="none" stroke-width="1.8"/>`;
+  s+=text(446,680,mode==='time'?'+'+amp:'0 dBFS',10,colors.dim,'start','font-family="monospace"')+text(446,766,mode==='time'?'−'+amp:'−90',10,colors.dim,'start','font-family="monospace"');
+  if(mode==='spectrum')for(const [t,x] of [['20',492],['100',661],['1k',930],['10k',1221]])s+=text(x,768,t,9,colors.dim,'middle','font-family="monospace"');
+  s+=text(438,787,'SPITZE  0.136     EFFEKTIV  −23.2 dBFS',10,colors.muted,'start','font-family="monospace"')+text(1355,787,(hold?'GEHALTEN':'BEISPIELKURVE')+' · '+probe,10,colors.muted,'end','letter-spacing=".7"');
+  return s;
+}
+function patchbay(){
+  let s=panel(26,104,966,508,'PATCHBAY','↳',null,true)+caps(49,175,'QUELLEN',11,colors.muted)+caps(931,175,'ZIELE',11,colors.muted,'end');
+  const sy={EXC:221,OSC:299,GRN:377,MEM:455,RES:533},dy={RES:252,MEM:377,OUT:502};
+  for(const key of routes){const [src,dst]=key.split(':'),y1=sy[src],y2=dy[dst];s+=`<g data-route="${key}" role="button" tabindex="0" aria-label="${src} nach ${dst} trennen"><path d="M 241 ${y1} C 456 ${y1+65}, 585 ${y2+93}, 802 ${y2}" fill="none" stroke="#071216" stroke-width="9" opacity=".65"/><path d="M 241 ${y1} C 456 ${y1+65}, 585 ${y2+93}, 802 ${y2}" fill="none" stroke="${routeColors[src]}" stroke-width="5"/><path d="M 241 ${y1-1} C 456 ${y1+64}, 585 ${y2+92}, 802 ${y2-1}" fill="none" stroke="#fff9e7" stroke-width="1" opacity=".25"/></g>`;}
+  for(const src of sources){const yy=sy[src],on=selectedSource===src;s+=rect(49,yy-27,209,54,on?'#405b62':'#273b43',on?'#f0d3a0':'#718286',3)+caps(65,yy-5,sourceNames[src].toUpperCase(),12,colors.ink)+text(65,yy+15,enabled[src]?'AUSGANG':'MODUL AUS',10,colors.muted)+socket(241,yy,Array.from(routes).some(r=>r.startsWith(src+':')),routeColors[src],15,`data-src="${src}" role="button" tabindex="0" aria-label="Quelle ${src} wählen"`);}
+  for(const dst of destinations){let yy=dy[dst];s+=rect(785,yy-29,184,58,'#273b43','#718286',3)+socket(802,yy,Array.from(routes).some(r=>r.endsWith(':'+dst)),colors.amber,15,`data-dst="${dst}" role="button" tabindex="0" aria-label="Ziel ${dst} wählen"`)+caps(833,yy-5,dst==='MEM'?'MEMORY':dst==='RES'?'RESONATOR':'OUTPUT',11,colors.ink)+text(833,yy+15,dst==='MEM'?'AUFNAHME':'EINGANG',10,colors.muted);}
+  s+=text(50,592,selectedSource?'Ziel für '+sourceNames[selectedSource]+' wählen.':'Buchse: Quelle wählen, dann Ziel. Kabel anklicken: Verbindung trennen.',12,colors.muted);
+  s+=panel(1000,104,374,508,'MATRIX','↳',null,false);
+  const xs=[1165,1245,1323];['RES','MEM REC','OUT'].forEach((d,i)=>s+=caps(xs[i],193,d,10,colors.muted,'middle'));
+  sources.forEach((src,i)=>{const yy=244+i*72;s+=line(1018,yy+31,1357,yy+31,'#91a3a0',.6,'opacity=".25"')+text(1019,yy+4,sourceNames[src],13,colors.ink);destinations.forEach((dst,j)=>s+=socket(xs[j],yy,routes.has(src+':'+dst),routeColors[src],13,`data-route="${src}:${dst}" tabindex="0" role="button" aria-label="${src} nach ${dst}" aria-pressed="${routes.has(src+':'+dst)}"`));});
+  s+=text(1018,595,'Schalter und Audioverbindungen sind unabhängig.',10,colors.muted);
+  return s;
+}
+function render(){
+  document.querySelector('main').style.maxWidth=Math.round(1400*guiZoom)+'px';
+  document.getElementById('instrument').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="840" viewBox="0 0 1400 840" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="${view==='front'?'Instrument':'Patchbay'} · Eurorack Grain Resonator">${defs()}${frame()}${view==='front'?front():patchbay()}${miniMatrix()}${monitor()}</svg>`;
+  document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===theme));
+}
+function modal(title,body){document.getElementById('dialog-title').textContent=title;document.getElementById('dialog-body').innerHTML=body;document.getElementById('dialog').showModal();}
+function action(a){
+  if((a.startsWith('wave:')&&!enabled.OSC)||(['freeze','clear'].includes(a)&&!enabled.MEM))return;
+  if(a.startsWith('view:'))view=a.split(':')[1];
+  else if(a.startsWith('toggle:')){const m=a.split(':')[1];enabled[m]=!enabled[m];message=sourceNames[m]+(enabled[m]?' eingeschaltet':' ausgeschaltet · Verbindungen bleiben erhalten');}
+  else if(a.startsWith('wave:'))wave=Number(a.split(':')[1]);
+  else if(a.startsWith('probe:'))probe=a.split(':')[1];
+  else if(a.startsWith('mode:'))mode=a.split(':')[1];
+  else if(a==='zoom')guiZoom=guiZoom===1?.9:1;
+  else if(a==='freeze'){freeze=!freeze;message=freeze?'Freeze: Aufnahme angehalten. Wiedergabe läuft weiter.':'Freeze aus: Aufnahme freigegeben.';}
+  else if(a==='clear')message='Gedächtnis leeren · im Entwurf ohne Audio simuliert';
+  else if(a==='hold')hold=!hold;
+  else if(a==='timediv'){const v=[.5,1,2,5,10,20];timeDiv=v[(v.indexOf(timeDiv)+1)%v.length];}
+  else if(a==='amp'){const v=[1,.5,.2,.1,.05,.02,.01];amp=v[(v.indexOf(amp)+1)%v.length];}
+  else if(a==='trigger'){modal('Trigger',`<p>Flankentrigger im Bereich −1 bis +1. Die Kurve in diesem Entwurf ist statisch.</p><input id="trig" type="number" min="-1" max="1" step="0.01" value="${trigger}">`);document.getElementById('trig').onchange=e=>trigger=Math.max(-1,Math.min(1,Number(e.target.value)));}
+  else if(a==='source'){modal('Grain-Quelle',`<p>Vorhandene Synthesequellen und WAV-Dateien aus dem Sample-Ordner.</p><select id="sample-choice">${['noise','click','sine'].map(x=>`<option value="Synthese · ${x}" ${sample==='Synthese · '+x?'selected':''}>${x}</option>`).join('')}</select><p>Eine Datei wird im Entwurf weder geöffnet noch geladen.</p>`);document.getElementById('sample-choice').onchange=e=>{sample=e.target.value;render();};}
+  else if(a==='preset'){modal('Preset',`<select id="preset-choice">${['Init','Osc Dry','Osc Bowed','Pluck','Bell','Grain Cloud','Memory Drone','Self Ring'].map(x=>`<option ${x===preset?'selected':''}>${x}</option>`).join('')}</select><p>Die Auswahl zeigt den Browser. Die Beispielwerte bleiben im Entwurf erhalten.</p>`);document.getElementById('preset-choice').onchange=e=>{preset=e.target.value;message='Preset-Browser demonstriert · Beispielwerte unverändert';render();};}
+  else if(a==='save'){modal('Preset speichern',`<p>Gib dem Klang einen Namen. Im Plugin folgt bei einem bestehenden Namen die Abfrage zum Überschreiben.</p><input placeholder="Presetname"><p>Dieser Entwurf schreibt keine Dateien.</p>`);}
+  else if(a==='preset-menu'){modal('Preset-Ordner',`<p>Ordner öffnen<br>Neu einlesen</p><p>Diese bestehenden Aktionen gehören im Plugin in dieses kleine Menü.</p>`);}
+  else if(a==='folder'||a==='refresh')message=a==='folder'?'Sample-Ordner öffnen · im Entwurf simuliert':'Samples neu einlesen · im Entwurf simuliert';
+  render();
+}
+function activate(el){
+  if(el.dataset.route){const r=el.dataset.route;routes.has(r)?routes.delete(r):routes.add(r);message=r.replace(':',' → ')+(routes.has(r)?' verbunden':' getrennt');render();}
+  else if(el.dataset.src){selectedSource=el.dataset.src;render();}
+  else if(el.dataset.dst&&selectedSource){const r=selectedSource+':'+el.dataset.dst;routes.has(r)?routes.delete(r):routes.add(r);selectedSource=null;render();}
+  else if(el.dataset.action)action(el.dataset.action);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-theme]');if(t){theme=t.dataset.theme;render();return;}const el=e.target.closest('[data-action],[data-route],[data-src],[data-dst]');if(el)activate(el);else if(selectedSource&&e.target.closest('svg')){selectedSource=null;render();}});
+let drag=null;
+function parameterEnabled(id){const m=id.startsWith('osc_')?'OSC':id.startsWith('grain_')?'GRN':['memory','memory_time','order'].includes(id)?'MEM':['material','brightness','decay','release','tune'].includes(id)?'RES':['impulse','noise','noise_decay','noise_sustain'].includes(id)?'EXC':null;return !m||enabled[m];}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-param]');if(!el||!parameterEnabled(el.dataset.param))return;const p=parameters[el.dataset.param];drag={id:el.dataset.param,y:e.clientY,n:normalized(p),fine:e.shiftKey};e.preventDefault();el.focus();});
+document.addEventListener('pointermove',e=>{if(!drag)return;const p=parameters[drag.id];setNormalized(p,drag.n+(drag.y-e.clientY)/(e.shiftKey?1500:180));message=p.label+' · '+shown(p);render();});
+document.addEventListener('pointerup',()=>drag=null);
+document.addEventListener('dblclick',e=>{const el=e.target.closest('[data-param]');if(!el||!parameterEnabled(el.dataset.param))return;const id=el.dataset.param,p=parameters[id];modal(p.label,`<input id="value-input" type="number" min="${p.min}" max="${p.max}" step="${p.step||.001}" value="${p.value}"><p>Bereich ${p.min} bis ${p.max}${esc(p.unit||'')}.</p>`);const i=document.getElementById('value-input');i.focus();i.select();i.oninput=()=>{const v=Number(i.value);if(Number.isFinite(v)){p.value=Math.max(p.min,Math.min(p.max,v));render();}};});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selectedSource){selectedSource=null;render();}const el=e.target.closest('[data-action],[data-route],[data-src],[data-dst],[data-param]');if(!el)return;if(el.dataset.param&&parameterEnabled(el.dataset.param)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const id=el.dataset.param,p=parameters[id];setNormalized(p,e.key==='Home'?0:e.key==='End'?1:normalized(p)+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(e.shiftKey?.001:.01));render();document.querySelector(`[data-param="${id}"]`).focus();}else if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(el);}});
+const query=new URLSearchParams(location.search);if(query.has('snapshot'))document.body.classList.add('snapshot');if(query.get('snapshot')==='patch')view='patch';if(query.get('theme')==='graphite')theme='graphite';if(query.get('zoom')==='90')guiZoom=.9;
+render();
+window.concept={get state(){return {view,theme,routes:[...routes],parameters,enabled,freeze,hold,mode,probe,guiZoom};},setView:v=>{view=v;render();},setTheme:t=>{theme=t;render();}};
+</script>
+</html>

@@ -1,0 +1,16 @@
+[package]
+name = "spike_nice"
+version = "0.0.1"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+# Exakt gepinnt: Revision e60b5db09d8606c3dc3e93f982847a00bce17325 / Tag v0.4.2 (docs/framework-decision.md).
+# Schritt 1 (ohne Editor) war bestanden; Schritt 2 ergänzt das egui-Fenster.
+nice-plug = { version = "=0.4.2", default-features = false, features = ["vst3", "assert_process_allocs", "editor"] }
+# egui-Fenster (Spike, Schritt 2). Exakt gepinnt; Lizenzprüfung dieses Baums: docs/framework-decision.md.
+nice-plug-egui = "=0.5.1"
+egui = { version = "=0.36.1", features = ["default_fonts"] }

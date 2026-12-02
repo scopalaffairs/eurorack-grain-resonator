@@ -1,0 +1,23 @@
+# Sinus als Grain-Quelle mit voller Key-Folge: das Sample transponiert mit der Note (Root 57 = A3),
+# der Resonator ist zusätzlich auf die Note gestimmt. rate_semitones = 3 verstimmt das Sample gegen den
+# Resonator: ein Sinus genau auf einer Mode wird kohärent aufsummiert und wäre um ein Vielfaches lauter
+# (die Pegelnormierung gilt für rauschartige, unkorrelierte Grains).
+sample = synth:sine
+rate = 48000
+seed = 1
+material = 0.0
+brightness = 0.4
+decay_s = 4.0
+release_s = 1.5
+level = 0.6
+excite.impulse = 0
+grain.level = 0.5
+grain.position = 0.1
+grain.size_ms = 120
+grain.density = 12
+grain.jitter = 0.3
+grain.rate_semitones = 3
+grain.key_follow = 1.0
+grain.root_note = 57
+note = 0.0 3.0 57 0.9
+note = 3.5 3.0 64 0.9

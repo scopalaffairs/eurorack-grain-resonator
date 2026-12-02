@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-07",
+  "scope": "Design prototype only; no plugin or audio validation",
+  "checks": [
+    {
+      "check": "front controls",
+      "knobs": 23,
+      "switches": 5,
+      "matrixCells": 15,
+      "pass": true
+    },
+    {
+      "check": "parameter keyboard input and bounds",
+      "pass": true
+    },
+    {
+      "check": "freeze and monitor hold are independent",
+      "pass": true
+    },
+    {
+      "check": "front matrix, patch matrix, cable and sockets share routing",
+      "pass": true
+    },
+    {
+      "check": "instrument text geometry",
+      "pass": true
+    },
+    {
+      "check": "patchbay text geometry",
+      "pass": true
+    },
+    {
+      "check": "graphite text geometry",
+      "pass": true
+    },
+    {
+      "check": "compact text geometry",
+      "pass": true
+    }
+  ],
+  "browserExceptions": []
+}

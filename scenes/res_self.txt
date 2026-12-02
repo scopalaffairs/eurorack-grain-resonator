@@ -1,0 +1,12 @@
+# Eigenrückführung des Resonators (RES>RES): ein Impuls je Note; die Ausklingzeit verdoppelt sich etwa.
+# Gegenstück zum Vergleich: dieselbe Szene ohne res>res in der patch-Zeile.
+seed = 1
+material = 0.3
+brightness = 0.6
+decay_s = 1.0
+release_s = 0.4
+level = 0.4
+excite.impulse = 1.0
+patch = exc>res, res>res, res>out
+note = 0.0 3.0 48 0.9
+note = 3.5 3.0 55 0.9

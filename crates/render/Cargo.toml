@@ -1,0 +1,11 @@
+[package]
+name = "ergr-render"
+description = "Eurorack Grain Resonator: Offline-Renderer für reproduzierbare Hörvergleiche und Messungen"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+ergr-dsp-core = { path = "../dsp-core" }
+ergr-sample = { path = "../sample" }

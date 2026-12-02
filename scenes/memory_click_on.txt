@@ -1,0 +1,20 @@
+# A/B-Paar B: Klickfolge als Grain-Quelle (wie click_pulse.txt). Mit Gedächtnis: das metallische Klingen bekommt einen Nachhall aus sich selbst.
+# Gegenstück: memory_click_off.txt. Nur die Zeilen memory.* unterscheiden sich.
+sample = synth:click
+seed = 1
+material = 1.0
+brightness = 0.8
+decay_s = 0.5
+release_s = 0.3
+level = 1.0
+excite.impulse = 0
+grain.level = 1.0
+grain.position = 0.1212
+grain.size_ms = 20
+grain.density = 40
+grain.jitter = 0.0
+memory.amount = 0.8
+memory.order = 0.5
+memory.time = 0.2424
+note = 0.0 3.0 52 0.9
+note = 3.5 3.0 59 0.8

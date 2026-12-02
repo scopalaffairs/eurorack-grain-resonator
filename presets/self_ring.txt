@@ -1,0 +1,8 @@
+# Self Ring: Impuls mit Eigenrückführung des Resonators; die Ausklingzeit verdoppelt sich etwa (Szene res_self).
+material = 0.3
+brightness = 0.6
+decay_s = 1.0
+release_s = 0.4
+level = 0.4
+excite.impulse = 1.0
+patch = exc>res, res>res, res>out

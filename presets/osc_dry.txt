@@ -1,0 +1,11 @@
+# Osc Dry: Säge direkt auf den Ausgang, ohne Resonator. Zeigt den Oszillator allein.
+level = 0.5
+release_s = 0.3
+module.exc = off
+module.grn = off
+module.mem = off
+module.res = off
+module.osc = on
+osc.wave = saw
+osc.level = 0.6
+patch = osc>out

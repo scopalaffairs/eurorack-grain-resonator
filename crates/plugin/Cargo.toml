@@ -1,0 +1,24 @@
+[package]
+name = "ergr_plugin"
+description = "Eurorack Grain Resonator: VST3-Plugin (Pluginadapter um den DSP-Kern)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+ergr-dsp-core = { path = "../dsp-core" }
+ergr-sample = { path = "../sample" }
+# Der Szenen-Parser liest auch die Werkspresets (docs/design.md, Abschnitt 19.3).
+ergr-render = { path = "../render" }
+# Exakt gepinnt wie im Spike (docs/framework-decision.md, Abschnitt 11).
+nice-plug = { version = "=0.4.2", default-features = false, features = ["vst3", "assert_process_allocs", "editor"] }
+nice-plug-egui = "=0.5.1"
+egui = { version = "=0.36.1", features = ["default_fonts"] }
+
+[dev-dependencies]
+# Nur für die Vorschau ohne Host (tests/preview.rs). =0.36.2 verlangt egui ab 0.36.2 und kollidiert mit der Pinnung.
+egui_kittest = { version = "=0.36.1", features = ["wgpu", "snapshot"] }

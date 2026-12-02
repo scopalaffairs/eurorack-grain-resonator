@@ -1,0 +1,19 @@
+# A/B-Paar A: Ein einziger Impuls je Note, sonst regt nichts an (Decay 1 s). Ohne Gedächtnis verklingt jede Note.
+# Gegenstück: memory_impulse_on.txt. Nur die Zeilen memory.* unterscheiden sich.
+seed = 1
+material = 0.3
+brightness = 0.6
+decay_s = 1.0
+release_s = 0.4
+level = 0.6
+excite.impulse = 1.0
+grain.position = 0.05
+grain.size_ms = 60
+grain.density = 20
+grain.jitter = 0.3
+memory.amount = 0
+memory.order = 0.5
+memory.time = 0.1
+note = 0.0 3.0 48 0.9
+note = 3.5 3.0 55 0.9
+note = 7.0 3.0 52 0.9

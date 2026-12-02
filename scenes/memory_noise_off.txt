@@ -1,0 +1,21 @@
+# A/B-Paar A: Rauschen als Grain-Quelle (wie noise_cloud.txt). Ohne Gedächtnis.
+# Gegenstück: memory_noise_on.txt. Nur die Zeilen memory.* unterscheiden sich.
+sample = synth:noise
+seed = 1
+material = 0.3
+brightness = 0.6
+decay_s = 2.0
+release_s = 0.6
+level = 0.6
+excite.impulse = 0
+grain.level = 1.0
+grain.position = 0.3
+grain.size_ms = 40
+grain.density = 30
+grain.jitter = 0.5
+memory.amount = 0
+memory.order = 0.5
+memory.time = 0.6
+note = 0.0 2.0 48 0.9
+note = 2.5 2.0 55 0.9
+note = 5.0 2.0 52 0.9

@@ -1,0 +1,17 @@
+# WEGWERF-SPIKE (Etappe 1, docs/design.md Abschnitt 11). Kein Teil des späteren Workspace.
+[workspace]
+resolver = "3"
+members = ["plugin", "xtask"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+# Wie im nice-plug-Workspace: Der Bundler erwartet gestrippte Release-Binaries.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"
+
+[profile.dev]
+opt-level = 1

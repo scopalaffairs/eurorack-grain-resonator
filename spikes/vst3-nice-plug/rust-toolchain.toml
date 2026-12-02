@@ -1,0 +1,5 @@
+# Exakt gepinnt, damit der Spike unabhängig von Homebrews rustc (1.92.0) und von "stable" baut.
+# egui 0.36 verlangt rustc >= 1.95 (docs/framework-decision.md).
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"

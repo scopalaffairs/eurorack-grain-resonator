@@ -1,0 +1,18 @@
+# Rauschen als Grain-Quelle: die Tonhöhe kommt allein vom Resonator, die Körnung vom Sample.
+sample = synth:noise
+rate = 48000
+seed = 1
+material = 0.3
+brightness = 0.6
+decay_s = 2.0
+release_s = 0.6
+level = 0.6
+excite.impulse = 0
+grain.level = 1.0
+grain.position = 0.3
+grain.size_ms = 40
+grain.density = 30
+grain.jitter = 0.5
+note = 0.0 2.0 48 0.9
+note = 2.5 2.0 55 0.9
+note = 5.0 2.0 52 0.9

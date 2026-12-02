@@ -1,0 +1,36 @@
+# Eurorack Grain Resonator: gespeichertes Preset
+sample = synth:noise
+material = 0.3
+brightness = 0.6
+decay_s = 1.5
+release_s = 0.3
+tune_semitones = 0
+level = 0.5
+excite.impulse = 1
+excite.noise = 0
+excite.noise_decay_ms = 5
+excite.noise_sustain = 0
+grain.level = 0
+grain.position = 0
+grain.size_ms = 60
+grain.density = 20
+grain.jitter = 0.2
+grain.rate_semitones = 0
+grain.key_follow = 0
+grain.root_note = 60
+memory.amount = 0
+memory.order = 0.5
+memory.freeze = off
+memory.time = 0.1
+module.exc = on
+module.osc = off
+module.grn = on
+module.mem = on
+module.res = on
+osc.wave = saw
+osc.level = 0.5
+osc.tune = 0
+patch = exc>res, grn>res, mem>res, res>mem, res>out
+
+---
+ParamValues { material: 0.29999998, brightness: 0.59999996, decay_s: 1.5, release_s: 0.3, tune_semitones: 0.0, level: 0.5, impulse: 1.0, noise: 0.0, noise_decay_ms: 4.9999995, noise_sustain: 0.0, grain_level: 0.0, grain_position: 0.0, grain_size_ms: 59.999996, grain_density: 20.000004, grain_jitter: 0.19999999, grain_rate_semitones: 0.0, grain_key_follow: 0.0, grain_root_note: 60, memory_amount: 0.0, memory_order: 0.5, memory_freeze: false, memory_time_s: 0.099999994, exc_on: true, osc_on: false, grn_on: true, mem_on: true, res_on: true, osc_wave: Saw, osc_level: 0.5, osc_tune_semitones: 0.0, patch: 1052685 } | synth:noise

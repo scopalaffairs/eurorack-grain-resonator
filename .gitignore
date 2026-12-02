@@ -1,0 +1,10 @@
+target/
+.tools/
+spikes/*/target/
+.superpowers/
+live plugin test Project/
+
+# Lokale Agenten-Konfiguration, nicht Teil des Projekts
+.agents/
+.claude/
+skills-lock.json

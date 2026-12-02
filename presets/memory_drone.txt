@@ -1,0 +1,15 @@
+# Memory Drone: ein Impuls je Note; mit Memory 1 trägt sich die Textur aus dem eigenen Nachklang, solange die Note
+# gehalten wird (Szene memory_impulse_on).
+material = 0.3
+brightness = 0.6
+decay_s = 1.0
+release_s = 0.4
+level = 0.6
+excite.impulse = 1.0
+grain.position = 0.05
+grain.size_ms = 60
+grain.density = 20
+grain.jitter = 0.3
+memory.amount = 1.0
+memory.order = 0.5
+memory.time = 0.1

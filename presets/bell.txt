@@ -1,0 +1,10 @@
+# Bell: inharmonisches, metallisches Material, helle Obertöne, langes Decay (Preset "metallic" aus Etappe 2).
+material = 1.0
+brightness = 1.0
+decay_s = 6.0
+release_s = 1.5
+level = 0.5
+excite.impulse = 1.0
+excite.noise = 0.3
+excite.noise_decay_ms = 1
+excite.noise_sustain = 0

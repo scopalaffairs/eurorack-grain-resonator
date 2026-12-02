@@ -1,0 +1,10 @@
+[package]
+name = "ergr-dsp-core"
+description = "Eurorack Grain Resonator: DSP-Kern (no_std, ohne Plugin-, UI- und Dateiabhängigkeiten)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+libm = "0.2"

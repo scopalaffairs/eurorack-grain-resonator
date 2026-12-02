@@ -1,0 +1,10 @@
+# Pluck: Impuls mit kurzem Rauschen, harmonisches Material, kurzes Decay (Preset "plucked" aus Etappe 2).
+material = 0.0
+brightness = 0.7
+decay_s = 1.2
+release_s = 0.15
+level = 0.6
+excite.impulse = 1.0
+excite.noise = 0.5
+excite.noise_decay_ms = 2
+excite.noise_sustain = 0

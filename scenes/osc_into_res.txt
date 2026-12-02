@@ -1,0 +1,17 @@
+# Oszillator durch den Resonator (Tune 0, gleiche Note). Die Einspeisung ist auf die Resonanzstärke normiert:
+# Osc Level 1 entspricht etwa dem Oszillator direkt, ein Ton in der Stimmung ist also nicht mehr zu laut.
+seed = 1
+material = 0.3
+brightness = 0.6
+decay_s = 2.0
+release_s = 0.2
+level = 0.5
+module.exc = off
+module.grn = off
+module.mem = off
+module.osc = on
+osc.wave = saw
+osc.level = 0.5
+patch = osc>res, res>out
+note = 0.0 1.5 48 0.9
+note = 2.5 1.5 55 0.9

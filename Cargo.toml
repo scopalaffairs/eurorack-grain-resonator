@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/dsp-core", "crates/sample", "crates/render", "crates/plugin", "crates/xtask"]
+# Der Spike ist ein eigenes Workspace mit eigener Toolchain.
+exclude = ["spikes"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+debug = false
+
+[profile.dev]
+opt-level = 1

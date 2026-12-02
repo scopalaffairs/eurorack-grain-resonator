@@ -1,0 +1,9 @@
+[package]
+name = "ergr-sample"
+description = "Eurorack Grain Resonator: Sampleimport (WAV lesen, zu Mono mischen, Samplerate wandeln), außerhalb des Audiopfads"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]

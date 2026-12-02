@@ -1,0 +1,1 @@
+# Init: der Standardweg Exciter > Resonator > Out mit allen Standardwerten (leer = Standard).

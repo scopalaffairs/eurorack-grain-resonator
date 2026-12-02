@@ -1,0 +1,22 @@
+# Klickfolge (5-ms-Rauschbursts) als Grain-Quelle: jedes Korn enthält genau einen Burst, der Resonator klingt
+# metallisch nach. Position 0.1212 legt den Burst bei Sample-Index 12000..12240 in die Mitte des 20-ms-Korns
+# (Start 11640). Ein Burst am Kornrand würde vom Hann-Fenster verschluckt.
+# Hinweis: Dünnes, stoßhaftes Material trägt wenig Energie; die Pegelnormierung der Grains ist auf
+# rauschartiges Material abgestimmt. Diese Szene ist deshalb absichtlich voll ausgesteuert (level = 1) und
+# trotzdem leise (Spitze etwa 0.08).
+sample = synth:click
+rate = 48000
+seed = 1
+material = 1.0
+brightness = 0.8
+decay_s = 0.5
+release_s = 0.3
+level = 1.0
+excite.impulse = 0
+grain.level = 1.0
+grain.position = 0.1212
+grain.size_ms = 20
+grain.density = 40
+grain.jitter = 0.0
+note = 0.0 3.0 52 0.9
+note = 3.5 3.0 59 0.8
