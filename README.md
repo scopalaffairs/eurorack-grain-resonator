@@ -2,6 +2,8 @@
 
 A playable software synthesizer in Eurorack style, written in Rust. Grains cut from a sample excite a resonator that is tuned by MIDI. A memory path records the resonator output into a short buffer and feeds grains from that buffer back into the resonator, so a single note can grow into a texture.
 
+![Eurorack Grain Resonator in Ableton Live](docs/screenshot.jpg)
+
 ```text
 Sample → grain excitation → resonator → output
                                │          │
@@ -21,8 +23,8 @@ Sample → grain excitation → resonator → output
 
 ## Install
 
-1. Build the bundle (see below) or take it from a release.
-2. Copy `Eurorack Grain Resonator.vst3` as a folder to `~/Library/Audio/Plug-Ins/VST3/`.
+1. Download the zip from the [latest release](https://github.com/scopalaffairs/eurorack-grain-resonator/releases/latest) and unpack it, or build the bundle (see below).
+2. Copy `Eurorack Grain Resonator.vst3` as a folder to `~/Library/Audio/Plug-Ins/VST3/`. The release bundle is not notarized; if macOS blocks it, run `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Eurorack Grain Resonator.vst3"`.
 3. Rescan plugins in your host. The plugin shows up as an instrument.
 4. Optional: put your own WAV files in `~/Documents/Eurorack Grain Resonator/Samples/`. The "open folder" button in the plugin creates that folder.
 
