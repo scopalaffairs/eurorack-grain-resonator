@@ -1,5 +1,5 @@
 // Render and inspect the design artifact through an isolated headless Chrome.
-// No npm dependencies. Start Chrome as described in CLAUDE-HANDOFF.md.
+// No npm dependencies. Start headless Chrome with --remote-debugging-port=0 and pass its --user-data-dir as the argument.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
